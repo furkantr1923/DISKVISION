@@ -1,0 +1,149 @@
+<UserControl x:Class="DiskVision.App.Views.StorageAnalysisView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DiskVision.App.Controls">
+  <Grid Margin="28,24,28,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,16">
+      <TextBlock Text="Depolama Analizi" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="Bir disk veya klasör seçin; büyük dosyalar, büyük klasörler ve alan dağılımı listelenir. Dosya içerikleri okunmaz, hiçbir şey silinmez." Style="{StaticResource PageSubtitle}" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Style="{StaticResource Panel}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="300" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Disk:" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Volumes}" SelectedItem="{Binding SelectedVolume}" DisplayMemberPath="Display"
+                  IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}" />
+        <Button Grid.Column="2" Margin="10,0,0,0" Command="{Binding ChooseFolderCommand}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE8DA;" />
+            <TextBlock Text="Klasör seç…" Margin="8,0,0,0" />
+          </StackPanel>
+        </Button>
+        <TextBlock Grid.Column="3" Text="{Binding CustomFolder}" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding CustomFolder}" FontWeight="SemiBold" />
+        <StackPanel Grid.Column="4" Orientation="Horizontal">
+          <Button Style="{StaticResource PrimaryButton}" Command="{Binding StartCommand}" Content="Taramayı başlat"
+                  Visibility="{Binding IsScanning, Converter={StaticResource InverseBoolToVis}}" />
+          <Button Command="{Binding CancelCommand}" Content="İptal" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="2" Margin="0,0,0,12">
+      <TextBlock Text="{Binding ScanTargetText}" FontWeight="SemiBold" Visibility="{Binding ScanTargetText, Converter={StaticResource NullToVis}}" />
+      <ProgressBar IsIndeterminate="True" Margin="0,8,0,6" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+      <TextBlock Text="{Binding ProgressText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+      <TextBlock Text="{Binding CurrentPath}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                 Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+      <StackPanel Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+        <TextBlock Text="{Binding ResultSummary}" FontSize="15" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding ResultNotes}" Style="{StaticResource Caption}" Visibility="{Binding ResultNotes, Converter={StaticResource NullToVis}}" />
+      </StackPanel>
+    </StackPanel>
+
+    <TabControl Grid.Row="3" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}" Background="White" BorderBrush="{StaticResource BorderBrush}">
+      <TabItem Header="En büyük dosyalar">
+        <DataGrid ItemsSource="{Binding LargestFiles}" BorderThickness="0" Margin="4">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Dosya adı" Binding="{Binding Name}" Width="1.2*" />
+            <DataGridTextColumn Header="Konum" Binding="{Binding Location}" Width="2*" />
+            <DataGridTextColumn Header="Boyut" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="90" />
+            <DataGridTextColumn Header="Değiştirilme" Binding="{Binding ModifiedText}" Width="130" />
+            <DataGridTemplateColumn Width="80">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource LinkButton}" Content="Göster" ToolTip="Gezgin'de göster"
+                          Command="{Binding DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding FullPath}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+      <TabItem Header="En büyük klasörler">
+        <DataGrid ItemsSource="{Binding LargestFolders}" BorderThickness="0" Margin="4">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Klasör" Binding="{Binding Name}" Width="*" />
+            <DataGridTextColumn Header="Konum" Binding="{Binding FullPath}" Width="2.2*" />
+            <DataGridTextColumn Header="Boyut" Binding="{Binding SizeText}" SortMemberPath="SizeBytes" Width="90" />
+            <DataGridTextColumn Header="Dosya" Binding="{Binding FileCountText}" Width="80" />
+            <DataGridTemplateColumn Width="80">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource LinkButton}" Content="Göster"
+                          Command="{Binding DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding FullPath}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+      <TabItem Header="Alan dağılımı">
+        <Grid Margin="16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="Dosya türüne göre" Style="{StaticResource SectionTitle}" />
+            <c:PieChart ItemsSource="{Binding TypeSlices}" Width="150" Height="150" HorizontalAlignment="Left" Margin="0,0,0,12" />
+            <ItemsControl ItemsSource="{Binding TypeSlices}" Margin="0,4,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,3">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="56" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="10" Height="10" CornerRadius="2" Background="{Binding CategoryKey, Converter={StaticResource StatusBrush}}" HorizontalAlignment="Left" />
+                  <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding ValueText}" Margin="12,0,0,0" />
+                  <TextBlock Grid.Column="3" Text="{Binding PercentText}" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryTextBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          </StackPanel>
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Text="Üst düzey klasörler" Style="{StaticResource SectionTitle}" />
+            <ListBox ItemsSource="{Binding TopLevelItems}" BorderThickness="0" ItemContainerStyle="{StaticResource ListRow}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="160" />
+                      <ColumnDefinition Width="80" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}" />
+                    <ProgressBar Grid.Column="1" Style="{StaticResource UsageBar}" Height="6" Value="{Binding SharePercent, Mode=OneWay}" Margin="8,0" />
+                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</UserControl>

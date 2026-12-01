@@ -1,0 +1,42 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,xml,xaml,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:suggestion
+dotnet_sort_system_directives_first = true
+# Kullanıcı arayüzü metinleri bilinçli olarak Türkçedir; yerelleştirme analizörü gerekmez.
+dotnet_diagnostic.CA1303.severity = none
+# Bu bir masaüstü uygulamasıdır, kütüphane değildir.
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1031.severity = none
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1819.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA2000.severity = suggestion
+dotnet_diagnostic.CA1416.severity = warning
+dotnet_diagnostic.CA1024.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1508.severity = none
+# İptal belirteçleri ilgili işlemin finally bloğunda serbest bırakılır.
+dotnet_diagnostic.CA1001.severity = none

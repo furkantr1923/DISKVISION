@@ -1,0 +1,79 @@
+<UserControl x:Class="DiskVision.App.Views.PerformanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DiskVision.App.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="28,24,28,24">
+      <StackPanel Margin="0,0,0,16">
+        <TextBlock Text="Performans" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Windows performans sayaçlarından anlık disk etkinliği ve basit okuma hız testi" Style="{StaticResource PageSubtitle}" />
+      </StackPanel>
+
+      <Border Style="{StaticResource Panel}">
+        <StackPanel>
+          <Grid Margin="0,0,0,14">
+            <TextBlock Text="Anlık disk etkinliği" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0" />
+            <ComboBox HorizontalAlignment="Right" Width="320" ItemsSource="{Binding Disks}" SelectedItem="{Binding SelectedDisk}" DisplayMemberPath="Title" />
+          </Grid>
+          <Border Style="{StaticResource WarningBar}" Visibility="{Binding UnavailableMessage, Converter={StaticResource NullToVis}}">
+            <TextBlock Text="{Binding UnavailableMessage}" TextWrapping="Wrap" />
+          </Border>
+          <UniformGrid Columns="5" Visibility="{Binding IsCounterAvailable, Converter={StaticResource BoolToVis}}">
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock Text="Okuma" Style="{StaticResource Caption}" />
+              <TextBlock Text="{Binding ReadText}" Style="{StaticResource Value}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock Text="Yazma" Style="{StaticResource Caption}" />
+              <TextBlock Text="{Binding WriteText}" Style="{StaticResource Value}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock Text="Disk kullanımı" Style="{StaticResource Caption}" />
+              <TextBlock Text="{Binding UtilizationText}" Style="{StaticResource Value}" />
+              <ProgressBar Style="{StaticResource UsageBar}" Height="5" Margin="0,4,0,0" Value="{Binding UtilizationValue, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock Text="Ortalama gecikme" Style="{StaticResource Caption}" />
+              <TextBlock Text="{Binding LatencyText}" Style="{StaticResource Value}" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="IOPS" Style="{StaticResource Caption}" />
+              <TextBlock Text="{Binding IopsText}" Style="{StaticResource Value}" />
+            </StackPanel>
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0"
+                     Text="Değerler yalnızca bu ekran açıkken saniyede bir okunur. Alınamayan değerler “—” olarak gösterilir; tahmini değer gösterilmez." />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Panel}">
+        <StackPanel>
+          <TextBlock Text="Okuma hız testi" Style="{StaticResource SectionTitle}" />
+          <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12"
+                     Text="Seçilen sürücüde geçici bir test dosyası oluşturulur ve yalnızca sıralı okuma hızı ölçülür. Kişisel dosyalar okunmaz veya değiştirilmez; test dosyası iş bitince ya da iptal edildiğinde silinir. Yazma testi yapılmaz." />
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Sürücü:" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox Width="300" ItemsSource="{Binding Volumes}" SelectedItem="{Binding SelectedVolume}" DisplayMemberPath="Display"
+                      IsEnabled="{Binding IsTesting, Converter={StaticResource InverseBool}}" />
+            <TextBlock Text="Test boyutu:" VerticalAlignment="Center" Margin="16,0,8,0" />
+            <ComboBox Width="150" ItemsSource="{Binding SizeOptions}" SelectedItem="{Binding SelectedSize}" DisplayMemberPath="Display"
+                      IsEnabled="{Binding IsTesting, Converter={StaticResource InverseBool}}" />
+            <Button Style="{StaticResource PrimaryButton}" Margin="16,0,0,0" Content="Testi başlat" Command="{Binding StartTestCommand}"
+                    Visibility="{Binding IsTesting, Converter={StaticResource InverseBoolToVis}}" />
+            <Button Margin="16,0,0,0" Content="İptal" Command="{Binding CancelTestCommand}"
+                    Visibility="{Binding IsTesting, Converter={StaticResource BoolToVis}}" />
+          </StackPanel>
+          <ProgressBar Margin="0,16,0,6" Height="6" Maximum="100" Value="{Binding TestPercent, Mode=OneWay}" />
+          <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Caption}" />
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding TestResult, Converter={StaticResource NullToVis}}">
+            <TextBlock Text="Sıralı okuma:" VerticalAlignment="Bottom" Margin="0,0,10,4" />
+            <TextBlock Text="{Binding TestResult}" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+          </StackPanel>
+          <TextBlock Text="{Binding TestNote}" Style="{StaticResource Caption}" Visibility="{Binding TestNote, Converter={StaticResource NullToVis}}" />
+          <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" FontStyle="Italic"
+                     Text="Sonuç yaklaşık bir göstergedir; profesyonel donanım testi veya sertifikasyonu yerine geçmez." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,234 @@
+DISKVISION — "NASIL YAPTIN?" AÇIKLAMASI
+=======================================
+Geliştirici: Furkan · Sürüm 1.0.0 · C# / .NET 10 LTS / WPF / MVVM
+
+Bu dosya, birisi "bunu nasıl yaptın?" diye sorduğunda projeyi baştan sona,
+adım adım ve teknik gerekçeleriyle anlatabilmen için hazırlandı.
+
+
+1) KISA CEVAP (30 saniyelik özet)
+---------------------------------
+"DISKVISION'ı C# ve .NET 10 ile, WPF arayüzü ve MVVM mimarisiyle yazdım.
+Disk bilgilerini Windows'un kendi Depolama Yönetimi API'sinden (CIM/WMI)
+okuyorum, performans verilerini Windows performans sayaçlarından alıyorum.
+Temizlik modülü izin listesi mantığıyla çalışıyor; her dosya silinmeden önce
+güvenlik kontrolünden geçiyor. Projeyi 4 katmana böldüm, 3 ayrı test projesi
+yazdım ve GitHub Actions ile her gönderimde gerçek bir Windows makinesinde
+derlenip test ediliyor. Kurulum dosyasını NSIS ile ürettim."
+
+
+2) PROJE NASIL BAŞLADI?
+-----------------------
+1. Gereksinim dokümanı (master prompt) hazırlandı: Türkçe arayüz, çevrimdışı,
+   reklamsız, güvenli temizlik, uydurma veri yok.
+2. Ortam incelendi: .NET 10 SDK kuruldu, NSIS kuruldu.
+3. Mimari tasarlandı, sonra katman katman kodlandı:
+   Core → Presentation → Infrastructure → App (arayüz) → Testler → Paketleme.
+4. Her katmandan sonra derleme yapıldı; son durumda 0 hata, 0 uyarı.
+
+
+3) MİMARİ — NEDEN 4 PROJE?
+--------------------------
+  DISKVISION.Core (net10.0)
+     İş kurallarının tamamı. Windows'a bağımlı değil, bu yüzden her yerde
+     test edilebiliyor. Örnek: doluluk eşikleri, disk türü sınıflandırma,
+     depolama tarayıcısı, temizlik motoru, okuma hız testi.
+
+  DISKVISION.Presentation (net10.0)
+     ViewModel'lar (MVVM). WPF'ye bağımlı değil. Böylece "temizlik onay
+     verilmeden çalışmaz" gibi kuralları arayüz açmadan test edebiliyorum.
+     (Önerilen yapıda ViewModel'lar App içindeydi; test edilebilirlik için
+     ayrı projeye aldım — bu bilinçli bir mimari karar.)
+
+  DISKVISION.Infrastructure (net10.0-windows)
+     Windows'a özel kod: WMI/CIM sorguları, performans sayaçları, Geri
+     Dönüşüm Kutusu API'si, UAC yükseltme, günlük dosyası.
+
+  DISKVISION.App (net10.0-windows, WPF)
+     Sadece görünüm: XAML ekranları, tema, halka grafik kontrolü ve
+     bağımlılık enjeksiyonu (DI) ile her şeyin birbirine bağlandığı yer.
+
+  Bağımlılık yönü: App → Infrastructure → Presentation → Core
+  Core hiçbir şeye bağımlı değil. (Bu "Clean Architecture" yaklaşımıdır.)
+
+
+4) MVVM NASIL UYGULANDI?
+------------------------
+- Model     : DiskInfo, PartitionInfo, ScanResult, CleanupPreview ... (Core/Models)
+- View      : DashboardView.xaml, DisksView.xaml ... (App/Views)
+- ViewModel : DashboardViewModel, CleanupViewModel ... (Presentation)
+
+- ObservableObject: INotifyPropertyChanged'ı uygular, özellik değişince
+  arayüz kendini günceller.
+- RelayCommand / AsyncRelayCommand: Butonlar doğrudan kod çağırmaz, komuta
+  bağlanır. AsyncRelayCommand çalışırken tekrar tıklanamaz.
+- Ekran geçişi: MainWindow'daki ContentControl, seçili ViewModel'ın tipine
+  göre doğru View'ı DataTemplate ile otomatik seçer.
+- Harici MVVM kütüphanesi kullanılmadı; temel sınıflar ~100 satır.
+
+
+5) DİSK BİLGİSİ NEREDEN GELİYOR?
+--------------------------------
+Windows Depolama Yönetimi API'si (WMI ad alanı: root\Microsoft\Windows\Storage):
+  MSFT_PhysicalDisk  → model, ortam türü (HDD=3, SSD=4), veri yolu (SATA=11, NVMe=17), sağlık
+  MSFT_Disk          → disk numarası, bölüm stili (MBR/GPT), sistem diski mi
+  MSFT_Partition     → bölümler, sürücü harfi, bölüm türü (EFI, kurtarma, veri)
+  MSFT_Volume        → dosya sistemi, etiket, toplam ve boş alan
+  MSFT_StorageReliabilityCounter → sıcaklık, aşınma (genelde yönetici ister)
+
+Ham veri Infrastructure'da okunur, Core'daki DiskInventoryService bunu
+hesaplanmış modellere çevirir. USB, SD kart ve sanal diskler filtrelenir.
+
+Önemli karar: NVMe diskler sıklıkla "ortam türü belirtilmemiş" bildirir.
+NVMe tanımı gereği katı hal bellek olduğu için bunları SSD sayıyorum; diğer
+belirsiz durumlarda tahmin yapmıyorum ("Belirtilmemiş" yazıyor).
+
+
+6) "UYDURMA VERİ YOK" KURALI NASIL SAĞLANDI?
+--------------------------------------------
+- Sağlık: Windows yalnızca "Sağlıklı/Uyarı/Sağlıksız" diyorsa yüzde
+  gösterilmez. Hiç bilgi yoksa: "Disk sağlık bilgisi bu donanımda desteklenmiyor."
+- Aşınma: Bazı sürücüler desteklemediğinde 0 döndürür; bu yüzden yalnızca
+  SSD'lerde ve 0'dan büyük değerler gösterilir.
+- Sıcaklık: 0 veya mantıksız değerler (120 °C üstü) gösterilmez →
+  "Sıcaklık bilgisi alınamıyor."
+- Performans: Sayaç okunamazsa "—" gösterilir.
+- Bunların hepsi için birim testleri var (HealthAndTemperatureTests,
+  PerformanceViewModelTests).
+
+
+7) DEPOLAMA ANALİZİ (StorageScanner)
+------------------------------------
+- Recursive fonksiyon yerine açık yığın (Stack) kullanılıyor: çok derin klasör
+  ağaçlarında "stack overflow" riski yok.
+- Sembolik bağlantı / junction (ReparsePoint) izlenmiyor → sonsuz döngü ve
+  aynı dosyayı iki kez sayma engelleniyor.
+- Erişim izni olmayan klasörler atlanıp sayılıyor, uygulama çökmüyor.
+- Dosya içeriği okunmuyor, sadece meta veri (ad, boyut, tarih).
+- En büyük 100 dosya/klasör için "min-heap" (PriorityQueue) kullanılıyor:
+  milyonlarca dosyada bile bellek kullanımı sabit kalıyor.
+- OneDrive'ın yalnızca bulutta duran dosyaları diskte yer kaplamadığı için
+  boyuta eklenmiyor.
+- İş Task.Run ile arka planda yürüyor; arayüz donmuyor, CancellationToken
+  ile iptal edilebiliyor, IProgress ile ilerleme bildiriliyor.
+
+
+8) GÜVENLİ TEMİZLİK — EN KRİTİK KISIM
+-------------------------------------
+Akış: Tara → Önizle → Seç → Onayla → Temizle → Özet
+
+Güvenlik katmanları:
+ a) İzin listesi: Yalnızca WindowsCleanupLocationProvider'da tanımlı
+    klasörlerin İÇİNDEKİ dosyalar aday olabilir.
+ b) PathGuard her dosyayı kontrol eder:
+    - Tam yol mu? ("..\" ile dışarı çıkma engellenir)
+    - Onaylı kökün içinde mi? ("C:\Temp" kökü "C:\TempKotu" klasörünü kapsamaz)
+    - Korunan klasör altında mı? (Masaüstü, Belgeler, İndirilenler, System32...)
+    - Korunan dosya adı mı? (Login Data, Bookmarks, logins.json, key4.db...)
+    - Kök, korunan bir klasörü içeriyor mu? (ör. TEMP yanlışlıkla kullanıcı
+      klasörüne ayarlanmışsa o kök tamamen reddedilir)
+ c) Silme anında her dosya YENİDEN doğrulanır (önizlemeden sonra değişmiş olabilir).
+ d) Sembolik bağlantılar izlenmez — bağlantının işaret ettiği kişisel
+    dosyalara asla ulaşılmaz (bunun özel bir testi var).
+ e) Salt okunur/sistem dosyalarının öznitelikleri değiştirilmez, atlanır.
+ f) Kullanımdaki dosyalar atlanır; %TEMP%'te son 24 saatte değişenler atlanır.
+ g) Tarayıcı açıksa o tarayıcının önbelleğine dokunulmaz.
+ h) Kök klasörün kendisi asla silinmez, sadece içi.
+ i) Geri Dönüşüm Kutusu resmi Shell API'si ile boşaltılır.
+
+
+9) YÖNETİCİ İZNİ (UAC) NASIL YÖNETİLDİ?
+---------------------------------------
+- Uygulama manifestinde "asInvoker": normal kullanıcı olarak açılır.
+- Windows\Temp temizliği veya sıcaklık okuma gerekirse uygulama KENDİNİ
+  "--elevated <görev>" parametresiyle UAC üzerinden başlatır, görev bitince
+  o işlem kapanır.
+- Güvenlik: Yükseltilmiş işleme dosya yolu gönderilmez, sadece kategori adı
+  gönderilir; konumları yükseltilmiş işlem kendisi hesaplar. Sonuç dosyası
+  yolu da doğrulanır (sadece kendi önekiyle, geçici klasörde).
+
+
+10) OKUMA HIZ TESTİ
+-------------------
+- Kullanıcı dosyalarına dokunulmaz: geçici bir test dosyası oluşturulur,
+  sadece OKUMA süresi ölçülür.
+- Windows önbelleğini atlamak için FILE_FLAG_NO_BUFFERING kullanılır
+  (yoksa sonuç RAM hızını gösterirdi). Bu bayrak 4 KB hizalı bellek ister;
+  bu yüzden NativeMemory.AlignedAlloc kullanıldı.
+- Dosya DeleteOnClose ile açılır: uygulama çökse bile Windows dosyayı siler.
+- İptal edilebilir; iptalde de dosya silinir.
+
+
+11) PERFORMANS İZLEME
+---------------------
+- "PhysicalDisk" performans sayaçları: Disk Read/Write Bytes/sec, % Idle Time,
+  Avg. Disk sec/Transfer, Disk Transfers/sec.
+- Kullanım = 100 − boşta kalma yüzdesi. Gecikme saniyeden milisaniyeye çevrilir.
+- Sadece Performans ekranı açıkken saniyede bir okunur (PeriodicTimer);
+  ekrandan çıkınca durur. Arka plan servisi yoktur.
+
+
+12) ARAYÜZ
+----------
+- Klasik Windows açık tema, Segoe UI yazı tipi, Segoe MDL2 simgeleri.
+- Tüm metinler Türkçe; diyalog pencereleri de kendi pencerelerimiz olduğu
+  için İngilizce Windows'ta bile "Evet/Hayır" Türkçe görünür.
+- Halka grafikler için harici kütüphane yerine kendi PieChart kontrolümü
+  yazdım (StreamGeometry ile çizim, ~100 satır).
+- Durum renkleri tek bir Palette sınıfında: Normal yeşil, Orta turuncu,
+  Kritik kırmızı. Eşikler tek yerde (UsageThresholds): %75 ve %90.
+
+
+13) TESTLER
+-----------
+- UnitTests (103 test): eşikler, kapasite hesapları, sınıflandırma, sağlık/
+  sıcaklık yorumlama, yol doğrulama, PathGuard, ViewModel davranışları.
+- IntegrationTests (28 test): gerçek dosya sistemi; symlink döngüsü,
+  izin reddedilen klasör, temizlik önizleme/iptal/korunan klasörler,
+  hız testi ve iptali.
+- WindowsTests: gerçek WMI/CIM, performans sayaçları, Geri Dönüşüm Kutusu,
+  temizlik köklerinin güvenlik kontrolü, gerçek hız testi.
+- GitHub Actions: her gönderimde windows-latest üzerinde derleme + 3 test
+  projesi + uygulamanın gerçekten açılıp tüm ekranları yüklediği başlangıç
+  testi (--smoke-test) + ekran görüntüleri.
+
+
+14) PAKETLEME
+-------------
+- dotnet publish ile tek dosya EXE (PublishSingleFile, framework-dependent,
+  ~2 MB). Simge, sürüm bilgisi ve manifest EXE'ye gömülü.
+- NSIS ile Türkçe kurulum sihirbazı: kullanıcı bazlı kurulum (yönetici
+  istemez), Başlat menüsü kısayolu, isteğe bağlı masaüstü kısayolu,
+  "Uygulamalar ve Özellikler"den kaldırma, .NET 10 çalışma zamanı kontrolü.
+  Başlangıç kaydı veya arka plan servisi eklemez.
+
+
+15) MÜLAKATTA SORULABİLECEK SORULAR VE CEVAPLARI
+------------------------------------------------
+S: Neden WPF, neden WinUI değil?
+C: WPF olgun, Windows 10 ve 11'de ek çalışma zamanı paketi olmadan çalışıyor,
+   .NET 10'da tam destekli ve tek dosya olarak yayınlanabiliyor.
+
+S: Arayüz uzun taramada neden donmuyor?
+C: Tarama Task.Run ile iş parçacığı havuzunda çalışıyor; ilerleme
+   IProgress<T> ile UI iş parçacığına aktarılıyor; await sonrası UI
+   bağlamına dönülüyor.
+
+S: Bir kullanıcının dosyasını yanlışlıkla silme riskini nasıl önledin?
+C: İzin listesi + PathGuard + silme anında yeniden doğrulama + bağlantıları
+   izlememe + korunan klasör/dosya listeleri + kullanıcı onayı. Ve bunların
+   her biri için otomatik test.
+
+S: Testleri nasıl yazdın, Windows API'lerini nasıl test ettin?
+C: İş kurallarını arayüzlerin (interface) arkasına koydum; birim testlerinde
+   sahte (fake) sağlayıcılar kullandım. Gerçek Windows davranışı için ayrı
+   WindowsTests projesi CI'da gerçek Windows'ta çalışıyor.
+
+S: Sembolik bağlantı neden tehlikeli?
+C: Temp klasöründe "Belgelerim"e işaret eden bir bağlantı olsaydı ve
+   temizleyici onu izleseydi, belgeler silinirdi. Bu yüzden ReparsePoint
+   özniteliği olan hiçbir şey izlenmiyor.
+
+S: Neden veritabanı yok?
+C: Uygulama geçmiş tutmuyor (gizlilik gereksinimi). Veritabanı gereksiz
+   karmaşıklık olurdu.

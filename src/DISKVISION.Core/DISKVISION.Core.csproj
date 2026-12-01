@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DiskVision.Core</RootNamespace>
+    <AssemblyName>DISKVISION.Core</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DISKVISION.UnitTests" />
+    <InternalsVisibleTo Include="DISKVISION.IntegrationTests" />
+  </ItemGroup>
+
+</Project>
