@@ -6,11 +6,10 @@
 <p align="center"><b>Disk Analysis &amp; Cleanup Utility</b><br/>Windows 10 / 11 için hafif, güvenli ve tamamen çevrimdışı disk analizi ve temizlik aracı</p>
 
 <p align="center">
-  <a href="https://github.com/furkantr1923/DISKVISION/actions/workflows/build.yml"><img src="https://github.com/furkantr1923/DISKVISION/actions/workflows/build.yml/badge.svg" alt="Derleme ve Test" /></a>
   <img src="https://img.shields.io/badge/.NET-10%20LTS-512BD4" alt=".NET 10" />
   <img src="https://img.shields.io/badge/WPF-MVVM-0067C0" alt="WPF MVVM" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6" alt="Windows 10/11" />
-  <img src="https://img.shields.io/badge/Lisans-tüm%20hakları%20saklıdır-green" alt="MIT" />
+  <img src="https://img.shields.io/badge/Lisans-tüm%20hakları%20saklıdır-green" alt="Lisans: tüm hakları saklıdır" />
 </p>
 
 ---
@@ -39,10 +38,10 @@ Görüntüler, GitHub Actions'taki gerçek Windows sunucusunda uygulamanın kend
 
 ## 📦 İndirme ve kurulum
 
-[Releases](https://github.com/furkantr1923/DISKVISION/releases) sayfasından:
+Derlenmiş dosyalar depodaki [`build/`](build) klasöründedir:
 
 - **`DISKVISION-Setup-1.0.0.exe`** — Kurulum sihirbazı (kullanıcı bazlı, yönetici izni istemez; Başlat menüsü kısayolu ve standart kaldırma desteği)
-- **`DISKVISION-1.0.0-portable-win-x64.zip`** — Kurulumsuz tek dosya `DISKVISION.exe`
+- **`publish/DISKVISION.exe`** — Kurulumsuz tek dosya
 
 > **Gereksinim:** [.NET 10 Masaüstü Çalışma Zamanı (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). Kurulum sihirbazı eksikse bunu yerel olarak tespit eder ve resmi indirme sayfasını önerir; portable sürümde Windows aynı uyarıyı kendisi gösterir.
 
